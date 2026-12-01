@@ -96,11 +96,12 @@
             <label>Status<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === o.status ? " selected" : ""}>${v}</option>`).join("")}</select></label>
             <label>Tracking number<input name="tracking" value="${esc(o.tracking)}" placeholder="e.g. JJFI6…"></label>
             <label class="wide">Note (only you see this)<input name="note" value="${esc(o.note)}" maxlength="480"></label>
+            <label class="order__notify"><input type="checkbox" name="notify" checked> Email the customer when I mark it Packed or Shipped</label>
             <button class="btn btn--gold btn--sm" type="submit">Save</button>
             <a class="link" href="https://dashboard.stripe.com/${o.id.startsWith("cs_test") ? "test/" : ""}payments/${o.paymentIntent || ""}" target="_blank" rel="noopener">Open in Stripe (refunds) →</a>
             <span class="order__saved" role="status"></span>
           </form>
-          <p class="order__mail">${o.mailed?.customer ? `Confirmation email sent ${date(Date.parse(o.mailed.customer) / 1000)}` : "No confirmation email sent yet"}
+          <p class="order__mail">${o.mailed?.customer ? `Confirmation email sent ${date(Date.parse(o.mailed.customer) / 1000)}` : "No confirmation email sent yet"}${o.mailed?.packed ? ` · Packed email sent ${date(Date.parse(o.mailed.packed) / 1000)}` : ""}${o.mailed?.shipped ? ` · Shipped email sent ${date(Date.parse(o.mailed.shipped) / 1000)}` : ""}
             · <button type="button" class="link" data-mail="customer">${o.mailed?.customer ? "Send again" : "Send confirmation email"}</button></p>
         </div>
       </article>`).join("") : `<p class="empty">${orders.length ? "No orders match." : "No paid orders yet."}</p>`;
@@ -108,12 +109,16 @@
   $("orders").addEventListener("submit", async e => {
     e.preventDefault();
     const form = e.target, card = form.closest(".order"), o = orders.find(x => x.id === card.dataset.id), out = form.querySelector(".order__saved");
-    const v = Object.fromEntries(new FormData(form));
+    const v = Object.fromEntries(new FormData(form)); const notify = !!v.notify; delete v.notify;
+    if (notify && v.status === "shipped" && !v.tracking.trim() && !o.mailed?.shipped
+        && !confirm("There is no tracking number yet. Send the 'on its way' email without one?")) return;
     out.textContent = "Saving…";
     try {
-      await api("admin-order-update", { id: o.id, ...v });
-      Object.assign(o, v); out.textContent = "Saved ✓";
-      setTimeout(() => { renderStats(); renderOrders(); renderCustomers(); }, 700);
+      const r = await api("admin-order-update", { id: o.id, ...v, notify });
+      Object.assign(o, v);
+      if (r.emailed) o.mailed = { ...o.mailed, [r.emailed]: new Date().toISOString() };
+      out.textContent = r.emailError ? "Saved ✓, but the email failed: " + r.emailError : r.emailed ? `Saved ✓ · ${r.emailed === "packed" ? "Packed" : "Shipped"} email sent to ${o.customer.email}` : "Saved ✓";
+      setTimeout(() => { renderStats(); renderOrders(); renderCustomers(); }, r.emailed || r.emailError ? 3500 : 700);
     } catch (err) { out.textContent = err.message; }
   });
   $("orders").addEventListener("click", async e => {

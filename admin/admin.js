@@ -7,6 +7,8 @@
   const date = ts => new Date(ts * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const STATUS = { new: "New", packed: "Packed", shipped: "Shipped", collected: "Collected", cancelled: "Cancelled" };
   const ERR = {
+    email_not_configured: "Email isn't set up yet: add RESEND_API_KEY in Cloudflare → Workers → almomin → Settings → Variables and secrets.",
+    no_customer_email: "This order has no customer email.",
     admin_not_configured: "The admin password isn’t set up yet. In Cloudflare → almomin → Settings → Variables and Secrets, add ADMIN_PASSWORD as a Secret (at least 12 characters).",
     login_required: "Your login has expired. Please log in again.",
     wrong_password: "Wrong password.",
@@ -98,6 +100,8 @@
             <a class="link" href="https://dashboard.stripe.com/${o.id.startsWith("cs_test") ? "test/" : ""}payments/${o.paymentIntent || ""}" target="_blank" rel="noopener">Open in Stripe (refunds) →</a>
             <span class="order__saved" role="status"></span>
           </form>
+          <p class="order__mail">${o.mailed?.customer ? `Confirmation email sent ${date(Date.parse(o.mailed.customer) / 1000)}` : "No confirmation email sent yet"}
+            · <button type="button" class="link" data-mail="customer">${o.mailed?.customer ? "Send again" : "Send confirmation email"}</button></p>
         </div>
       </article>`).join("") : `<p class="empty">${orders.length ? "No orders match." : "No paid orders yet."}</p>`;
   }
@@ -111,6 +115,14 @@
       Object.assign(o, v); out.textContent = "Saved ✓";
       setTimeout(() => { renderStats(); renderOrders(); renderCustomers(); }, 700);
     } catch (err) { out.textContent = err.message; }
+  });
+  $("orders").addEventListener("click", async e => {
+    const b = e.target.closest("[data-mail]"); if (!b) return;
+    const o = orders.find(x => x.id === b.closest(".order").dataset.id);
+    if (!confirm(`Email the order confirmation to ${o.customer.email}?`)) return;
+    b.disabled = true; b.textContent = "Sending…";
+    try { await api("admin-order-email", { id: o.id, who: b.dataset.mail }); o.mailed = { ...o.mailed, customer: new Date().toISOString() }; renderOrders(); }
+    catch (err) { b.disabled = false; b.textContent = err.message; }
   });
   $("orderSearch").oninput = renderOrders; $("orderFilter").onchange = renderOrders; $("orderReload").onclick = loadOrders;
 

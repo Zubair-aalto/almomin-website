@@ -1,6 +1,6 @@
 // Cloudflare Workers settings for almomin.eu.
 // Build (Cloudflare dashboard): build command `python3 tools/build-all.py`, deploy command `npx wrangler deploy`.
-// Secrets (Settings → Variables and Secrets): STRIPE_SECRET_KEY, ADMIN_PASSWORD, GITHUB_TOKEN, STRIPE_WEBHOOK_SECRET.
+// Secrets (Settings → Variables and Secrets): STRIPE_SECRET_KEY, ADMIN_PASSWORD, GITHUB_TOKEN, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY.
 {
   "name": "almomin",
   "main": "server/worker.js",

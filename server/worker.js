@@ -5,6 +5,7 @@ import * as webhook from "./api/stripe-webhook.js";
 import * as login from "./api/admin/login.js";
 import * as orders from "./api/admin/orders.js";
 import * as orderUpdate from "./api/admin/order-update.js";
+import * as orderEmail from "./api/admin/order-email.js";
 import * as products from "./api/admin/products.js";
 import * as save from "./api/admin/save.js";
 import { json } from "../lib/server.js";
@@ -15,6 +16,7 @@ const ROUTES = {
   "/api/admin/login": login,
   "/api/admin/orders": orders,
   "/api/admin/order-update": orderUpdate,
+  "/api/admin/order-email": orderEmail,
   "/api/admin/products": products,
   "/api/admin/save": save,
 };

@@ -1,8 +1,10 @@
 // POST /api/stripe-webhook: Stripe calls this after every paid order; it lowers the stock in js/shop-data.js
+// and emails the order to the shop owner and a confirmation to the customer (lib/mail.js).
 // (one GitHub commit) and Cloudflare rebuilds the site so customers see the new numbers.
 // Setup: Stripe → Developers → Webhooks → endpoint https://almomin.eu/api/stripe-webhook, event checkout.session.completed;
 // its signing secret (whsec_…) goes in Cloudflare as STRIPE_WEBHOOK_SECRET.
 import { json, stripe, github, hmac, same, readShopData, b64FromText } from "../../lib/server.js";
+import { loadOrder, orderFromSession, sendOwnerEmail, sendCustomerEmail, markMailed, mailConfigured } from "../../lib/mail.js";
 
 async function verified(body, header, secret) {
   const parts = String(header || "").split(",").map(x => x.trim());
@@ -37,17 +39,28 @@ export async function onRequestPost({ request, env }) {
   if (!(await verified(body, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET))) return json(400, { error: "bad_signature" });
   const event = JSON.parse(body);
   if (!["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) return json(200, { ignored: event.type });
+  let s;
   try {
-    const s = await stripe(env, "checkout/sessions/" + event.data.object.id);   // fresh copy, so a retried event isn't counted twice
-    if (s.payment_status !== "paid" || s.metadata?.stock_done === "1") return json(200, { skipped: true });
-    const raw = Object.keys(s.metadata || {}).filter(k => /^cart_\d+$/.test(k)).sort((x, y) => +x.slice(5) - +y.slice(5)).map(k => s.metadata[k]).join("");
-    const cart = raw.split(",").filter(Boolean).map(x => { const i = x.lastIndexOf("*"); return [x.slice(0, i), Math.max(0, parseInt(x.slice(i + 1), 10) || 0)]; });
-    if (cart.length) await lowerStock(env, cart, s.id);
-    const f = new URLSearchParams(); f.set("metadata[stock_done]", "1");
-    await stripe(env, "checkout/sessions/" + s.id, { method: "POST", form: f });
-    return json(200, { ok: true });
+    s = await loadOrder(env, event.data.object.id);   // fresh copy, so a retried event isn't counted twice
+    if (s.payment_status !== "paid") return json(200, { skipped: "unpaid" });
+    if (s.metadata?.stock_done !== "1") {
+      const raw = Object.keys(s.metadata || {}).filter(k => /^cart_\d+$/.test(k)).sort((x, y) => +x.slice(5) - +y.slice(5)).map(k => s.metadata[k]).join("");
+      const cart = raw.split(",").filter(Boolean).map(x => { const i = x.lastIndexOf("*"); return [x.slice(0, i), Math.max(0, parseInt(x.slice(i + 1), 10) || 0)]; });
+      if (cart.length) await lowerStock(env, cart, s.id);
+      const f = new URLSearchParams(); f.set("metadata[stock_done]", "1");
+      await stripe(env, "checkout/sessions/" + s.id, { method: "POST", form: f });
+    }
   } catch (e) {
     console.error("stock update failed", e.message);
     return json(500, { error: e.message });   // Stripe retries later
   }
+  // Order emails: to the shop owner and a confirmation to the customer (each sent once)
+  if (!mailConfigured(env)) return json(200, { ok: true, email: "not_configured" });
+  const o = orderFromSession(s); const failed = [];
+  for (const [who, fn] of [["owner", sendOwnerEmail], ["customer", sendCustomerEmail]]) {
+    if (s.metadata?.["mail_" + who]) continue;
+    try { await fn(env, o); await markMailed(env, s.id, who); }
+    catch (e) { console.error(`${who} email failed`, e.message); failed.push(who); }
+  }
+  return failed.length ? json(500, { error: "email_failed", failed }) : json(200, { ok: true });
 }

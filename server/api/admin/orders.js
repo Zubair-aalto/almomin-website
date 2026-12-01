@@ -1,18 +1,7 @@
 // GET /api/admin/orders: paid orders from Stripe (Checkout Sessions), newest first.
 import { json, requireAdmin, stripe, fail } from "../../../lib/server.js";
-const pick = s => {
-  const ship = s.collected_information?.shipping_details || s.shipping_details || null;
-  const rate = s.shipping_cost?.shipping_rate;
-  return {
-    id: s.id, created: s.created, total: s.amount_total, subtotal: s.amount_subtotal, currency: s.currency,
-    paid: s.payment_status, paymentIntent: typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id,
-    customer: { name: s.customer_details?.name || ship?.name || "", email: s.customer_details?.email || "", phone: s.customer_details?.phone || "" },
-    shipping: ship ? { name: ship.name, address: ship.address } : null,
-    delivery: { name: typeof rate === "object" && rate ? rate.display_name : "", amount: s.shipping_cost?.amount_total ?? 0 },
-    items: (s.line_items?.data || []).map(l => ({ name: l.description, qty: l.quantity, amount: l.amount_total })),
-    status: s.metadata?.fulfil_status || "new", tracking: s.metadata?.tracking || "", note: s.metadata?.note || ""
-  };
-};
+import { orderFromSession } from "../../../lib/mail.js";
+const pick = orderFromSession;
 export async function onRequestGet({ request, env }) {
   const denied = await requireAdmin(request, env); if (denied) return denied;
   try {

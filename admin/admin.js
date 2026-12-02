@@ -82,14 +82,14 @@
       <article class="order order--${o.status}" data-id="${o.id}">
         <header class="order__head">
           <div><b>${esc(o.customer.name || o.shipping?.name || "Customer")}</b><small>${date(o.created)} · #${o.id.slice(-8)}</small></div>
-          <span class="pill pill--${o.status}">${STATUS[o.status] || o.status}</span>
+          ${o.cod ? `<span class="pill pill--cod" title="Collect this amount in cash">Cash on delivery</span>` : ""}<span class="pill pill--${o.status}">${STATUS[o.status] || o.status}</span>
           <b class="order__total">${eur(o.total)}</b>
         </header>
         <div class="order__body">
           <ul class="order__items">${o.items.map(i => `<li><span>${i.qty} ×</span> ${esc(i.name)} <em>${eur(i.amount)}</em></li>`).join("")}
             <li class="order__ship"><span></span> ${esc(o.delivery.name || "Delivery")} <em>${eur(o.delivery.amount)}</em></li></ul>
           <div class="order__who">
-            <p><b>Send to</b><br>${esc(o.shipping?.name || o.customer.name)}<br>${esc(addr(o.shipping?.address))}</p>
+            <p><b>${o.shipping ? "Send to" : "Pickup in Espoo"}</b><br>${esc(o.shipping?.name || o.customer.name)}${o.shipping ? `<br>${esc(addr(o.shipping.address))}` : ""}</p>
             <p><b>Contact</b><br>${o.customer.email ? `<a href="mailto:${esc(o.customer.email)}">${esc(o.customer.email)}</a>` : ""}${o.customer.phone ? `<br><a href="tel:${esc(o.customer.phone)}">${esc(o.customer.phone)}</a> · <a href="https://wa.me/${esc(o.customer.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</p>
           </div>
           <form class="order__form">
@@ -98,13 +98,13 @@
             <label class="wide">Note (only you see this)<input name="note" value="${esc(o.note)}" maxlength="480"></label>
             <label class="order__notify"><input type="checkbox" name="notify" checked> Email the customer when I mark it Packed or Shipped</label>
             <button class="btn btn--gold btn--sm" type="submit">Save</button>
-            <a class="link" href="https://dashboard.stripe.com/${o.id.startsWith("cs_test") ? "test/" : ""}payments/${o.paymentIntent || ""}" target="_blank" rel="noopener">Open in Stripe (refunds) →</a>
+            ${o.cod ? `<span class="order__cod">💵 Collect ${eur(o.total)} in cash</span>` : `<a class="link" href="https://dashboard.stripe.com/${o.id.startsWith("cs_test") ? "test/" : ""}payments/${o.paymentIntent || ""}" target="_blank" rel="noopener">Open in Stripe (refunds) →</a>`}
             <span class="order__saved" role="status"></span>
           </form>
           <p class="order__mail">${o.mailed?.customer ? `Confirmation email sent ${date(Date.parse(o.mailed.customer) / 1000)}` : "No confirmation email sent yet"}${o.mailed?.packed ? ` · Packed email sent ${date(Date.parse(o.mailed.packed) / 1000)}` : ""}${o.mailed?.shipped ? ` · Shipped email sent ${date(Date.parse(o.mailed.shipped) / 1000)}` : ""}
             · <button type="button" class="link" data-mail="customer">${o.mailed?.customer ? "Send again" : "Send confirmation email"}</button></p>
         </div>
-      </article>`).join("") : `<p class="empty">${orders.length ? "No orders match." : "No paid orders yet."}</p>`;
+      </article>`).join("") : `<p class="empty">${orders.length ? "No orders match." : "No orders yet."}</p>`;
   }
   $("orders").addEventListener("submit", async e => {
     e.preventDefault();

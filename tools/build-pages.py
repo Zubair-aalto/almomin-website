@@ -16,7 +16,7 @@ import content as C  # noqa: E402
 
 SITE = "https://almomin.eu"
 TODAY = date.today().isoformat()
-V = "17"  # css cache version
+V = "18"  # css cache version
 
 shop = (ROOT / "js/shop-data.js").read_text()
 DATA = json.loads(shop[shop.index("{"): shop.rindex("}") + 1])
@@ -116,7 +116,10 @@ def header(lang="en", other=None):
         links = [(CATS[c]["en_nav"], f"/shop/{CATS[c]['en_slug']}/") for c in C.ORDER] + [("Guides", "/guides/")]
         home, sw, swl, bag = "/", (other or "/fi/"), "Suomeksi", "Basket"
     nav = "".join(f'<a href="{u}">{esc(n)}</a>' for n, u in links)
-    return f"""  <header class="pg__top">
+    promo = ("<b>Ilmainen toimitus</b> Espooseen, Helsinkiin ja Vantaalle yli 40 €:n tilauksiin · Käteismaksu toimituksen yhteydessä" if lang == "fi"
+             else "<b>Free delivery</b> in Espoo, Helsinki &amp; Vantaa on orders over €40 · Cash on delivery available")
+    return f"""  <p class="promo"><span>{promo}</span></p>
+  <header class="pg__top">
     <div class="wrap pg__bar">
       <a href="{home}" class="pg__logo" aria-label="Almo’min {'etusivu' if lang == 'fi' else 'home'}"><span class="own-lock"><img src="/assets/own/mark-gold.png" alt="" width="34" height="42"><img src="/assets/own/word-gold.png" alt="Almo’min" width="104" height="16"></span></a>
       <nav class="pg__nav" aria-label="{'Kategoriat' if lang == 'fi' else 'Categories'}">{nav}</nav>
@@ -216,6 +219,7 @@ for d in ["books", "shop", "guides", "fi"]:
 
 # ---------------------------------------------------------------- product pages
 SHIP_EN = """<ul class="pp__perks">
+  <li class="pp__free"><b>Free delivery over €40</b> in Espoo, Helsinki &amp; Vantaa · Cash on delivery available</li>
   <li><b>Delivery across Finland</b> Matkahuolto €6.90 · Posti €7.90</li>
   <li><b>Free pickup in Espoo</b> We agree a time with you</li>
   <li><b>Pay securely</b> Card, MobilePay, Apple Pay, Google Pay</li>

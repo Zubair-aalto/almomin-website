@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Amiri:wght@400;700&family=Manrope:wght@400;500;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=8">
-  <link rel="stylesheet" href="css/own-logo.css?v=16">
+  <link rel="stylesheet" href="css/own-logo.css?v=17">
   <script type="importmap">
   { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -61,6 +61,7 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="nav" id="nav">
+    <p class="promo"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span><b>Free delivery</b> in Espoo, Helsinki &amp; Vantaa on orders over €40 · Cash on delivery available</span></p>
     <div class="wrap nav__in">
       <a href="#top" class="nav__logo" aria-label="Almo’min home">
         <span class="own-lock"><img src="assets/own/mark-gold.png" alt="" width="40" height="50"><img src="assets/own/word-gold.png" alt="Almo’min" width="120" height="19"></span>
@@ -155,6 +156,7 @@
         <p class="shop__status" id="shopStatus" role="status" aria-live="polite"></p>
         <ul class="shop__grid" id="shopGrid"></ul>
         <p class="shop__empty" id="shopEmpty" hidden>No books found. Try another word, or <a href="https://wa.me/358417225258" target="_blank" rel="noopener">ask us on WhatsApp</a>: we may be able to order it for you.</p>
+        <p class="shop__free"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span><b>Free delivery in Espoo, Helsinki &amp; Vantaa</b> on orders over €40. Pay online or in cash when your books arrive.</span></p>
         <p class="shop__note">Prices in euros. Delivery anywhere in Finland: Matkahuolto €6.90, Posti €7.90, or free pickup in Espoo.</p>
       </div>
     </section>
@@ -206,13 +208,35 @@
       <div class="bag__body">
         <p class="bag__empty" id="bagEmpty">Your basket is empty. <a href="#collection" data-close-bag>Browse the collection</a>.</p>
         <ul class="bag__list" id="bagList"></ul>
+        <fieldset class="payopt" id="payOpt">
+          <legend>How would you like to pay?</legend>
+          <label><input type="radio" name="pay" value="online" checked><span><b>Pay online</b><small>Card · MobilePay · Apple Pay · Google Pay. Delivery anywhere in Finland.</small></span></label>
+          <label><input type="radio" name="pay" value="cod"><span><b>Cash on delivery</b><small>Espoo, Helsinki &amp; Vantaa, or pickup in Espoo. Pay in cash when you get your books.</small></span></label>
+        </fieldset>
+        <form class="cod" id="codForm" hidden novalidate>
+          <fieldset class="cod__how">
+            <legend>Delivery</legend>
+            <label><input type="radio" name="delivery" value="home" checked><span><b>Free delivery to your door</b><small id="codHomeNote">Espoo, Helsinki &amp; Vantaa · orders over €40</small></span></label>
+            <label><input type="radio" name="delivery" value="pickup"><span><b>Pickup in Espoo</b><small>Free · we agree a time with you</small></span></label>
+          </fieldset>
+          <label class="cod__f">Full name<input name="name" autocomplete="name" required maxlength="120"></label>
+          <label class="cod__f">Phone (WhatsApp)<input name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+358 …"></label>
+          <label class="cod__f">Email<input name="email" type="email" autocomplete="email" required maxlength="160"></label>
+          <div class="cod__addr" id="codAddr">
+            <label class="cod__f">Street address<input name="line1" autocomplete="street-address" maxlength="160" placeholder="Street, number, flat"></label>
+            <label class="cod__f cod__half">Postcode<input name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="02100"></label>
+            <label class="cod__f cod__half">City<select name="city" autocomplete="address-level2"><option>Espoo</option><option>Helsinki</option><option>Vantaa</option></select></label>
+          </div>
+          <label class="cod__hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        </form>
       </div>
       <div class="bag__foot" id="bagFoot">
         <p class="bag__sum"><span>Subtotal</span><b id="bagSubtotal">€0.00</b></p>
-        <p class="bag__ship">Delivery: Matkahuolto €6.90 · Posti €7.90 · Pickup in Espoo free. Choose at checkout.</p>
+        <div class="bag__free" id="bagFree"><p id="bagFreeText"></p><span class="bag__bar"><i id="bagFreeBar"></i></span></div>
+        <p class="bag__ship" id="bagShip">Delivery: Matkahuolto €6.90 · Posti €7.90 · Pickup in Espoo free · Free in Espoo, Helsinki &amp; Vantaa over €40. Choose at checkout.</p>
         <button class="btn btn--gold btn--lg" type="button" id="bagCheckout">Checkout securely</button>
         <p class="bag__terms">By ordering you accept our <a href="terms">terms of sale</a> and <a href="privacy">privacy policy</a>. 14-day returns.</p>
-        <p class="bag__pay">Card · MobilePay · Apple Pay · Google Pay</p>
+        <p class="bag__pay" id="bagPay">Card · MobilePay · Apple Pay · Google Pay</p>
         <p class="bag__msg" id="bagMsg" role="status"></p>
         <a class="bag__wa" id="bagWa" target="_blank" rel="noopener">Or send this order on WhatsApp</a>
       </div>
@@ -247,8 +271,8 @@
         </header>
         <ol class="steps">
           <li class="reveal"><span class="steps__n">١</span><h3>Fill your basket</h3><p>Choose bundles, single books or the complete set of 22 prophet stories.</p></li>
-          <li class="reveal"><span class="steps__n">٢</span><h3>Pay securely</h3><p>Check out with card, MobilePay, Apple Pay or Google Pay. You’ll get a receipt by email.</p></li>
-          <li class="reveal"><span class="steps__n">٣</span><h3>We deliver</h3><p>Anywhere in Finland with Matkahuolto (€6.90) or Posti (€7.90), or pick up free in Espoo.</p></li>
+          <li class="reveal"><span class="steps__n">٢</span><h3>Pay your way</h3><p>Check out with card, MobilePay, Apple Pay or Google Pay, or choose cash on delivery in Espoo, Helsinki and Vantaa.</p></li>
+          <li class="reveal"><span class="steps__n">٣</span><h3>We deliver</h3><p>Free in Espoo, Helsinki and Vantaa on orders over €40. Anywhere else in Finland with Matkahuolto (€6.90) or Posti (€7.90), or pick up free in Espoo.</p></li>
         </ol>
         <div class="order__cta">
           <a class="btn btn--gold btn--lg" href="#collection">Shop the collection</a>
@@ -266,8 +290,8 @@
         </header>
         <div class="faq__list">
           <details><summary>Can I buy a single book?</summary><p>Yes, most titles are sold one by one. The <em>Stories from the Holy Quran</em> prophet series comes in bundles: 5 books for €10 or 6 books for €12.</p></details>
-          <details><summary>How do I pay?</summary><p>Online at checkout with card, MobilePay, Apple Pay or Google Pay. If you pick up your order in Espoo, you can also pay in cash. Just message us on WhatsApp.</p></details>
-          <details><summary>Where do you deliver, and what does it cost?</summary><p>All over Finland. Matkahuolto costs €6.90 and Posti €7.90 per order, or you can pick up your order in Espoo for free. You choose at checkout.</p></details>
+          <details><summary>How do I pay?</summary><p>Online at checkout with card, MobilePay, Apple Pay or Google Pay. In Espoo, Helsinki and Vantaa you can also choose <b>cash on delivery</b> in the basket and pay when your books arrive, or pay in cash when you pick up in Espoo.</p></details>
+          <details><summary>Where do you deliver, and what does it cost?</summary><p>All over Finland. Orders over €40 are delivered <b>free in Espoo, Helsinki and Vantaa</b>. Everywhere else, Matkahuolto costs €6.90 and Posti €7.90 per order, or you can pick up your order in Espoo for free. You choose at checkout.</p></details>
           <details><summary>Can I place a custom order?</summary><p>Yes. Need a particular title, several copies for a school or masjid, or a gift set? Send us the details with the <a href="#contact">contact form</a>.</p></details>
         </div>
       </div>
@@ -281,8 +305,8 @@
           <h2 class="h1">Write to us</h2>
           <p class="lead">A question about a book, a gift set, or copies for a school or masjid? Tell us what you need and we’ll reply in shā’ Allāh.</p>
           <ul class="contact__facts">
-            <li><b>Delivery</b>All over Finland: Matkahuolto €6.90, Posti €7.90, or free pickup in Espoo</li>
-            <li><b>Payment</b>Card, MobilePay, Apple Pay or Google Pay online, and cash when you pick up</li>
+            <li><b>Delivery</b>Free in Espoo, Helsinki &amp; Vantaa over €40. All over Finland: Matkahuolto €6.90, Posti €7.90, or free pickup in Espoo</li>
+            <li><b>Payment</b>Card, MobilePay, Apple Pay or Google Pay online, or cash on delivery in Espoo, Helsinki &amp; Vantaa</li>
             <li><b>Email</b><a href="mailto:almomin.eu@gmail.com">almomin.eu@gmail.com</a></li>
             <li><b>WhatsApp</b><a class="js-wa" data-msg="Assalamu alaikum!" href="https://wa.me/358417225258">+358 41 722 5258</a></li>
             <li><b>Instagram</b><a href="https://www.instagram.com/almomin.eu" target="_blank" rel="noopener">@almomin.eu</a></li>
@@ -350,7 +374,7 @@
   <script src="js/shop-data.js?v=15"></script>
   <script src="js/main.js?v=9"></script>
   <script src="js/contact.js?v=1"></script>
-  <script src="js/shop.js?v=10"></script>
+  <script src="js/shop.js?v=11"></script>
   <script type="module">
     // Load the 3D hero after the page has painted, so text and images appear first
     const go = () => import("./js/hero3d.js?v=5");

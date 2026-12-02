@@ -17,10 +17,20 @@
     <img src="assets/own/full-gold.png" alt="Almo’min" width="140" height="194" class="thanks__logo">
     <p class="eyebrow eyebrow--gold">Order received</p>
     <h1 class="h1">Jazāk Allāhu khayran!</h1>
-    <p class="thanks__lede">Thank you for your order. A receipt is on its way to your email, and we’ll let you know as soon as your books are on their way, in shā’ Allāh.</p>
+    <p class="thanks__lede" id="thanksLede">Thank you for your order. A receipt is on its way to your email, and we’ll let you know as soon as your books are on their way, in shā’ Allāh.</p>
     <p class="thanks__small">Questions about your order? Message us on <a href="https://wa.me/358417225258">WhatsApp</a> or email <a href="mailto:almomin.eu@gmail.com">almomin.eu@gmail.com</a>.</p>
     <a class="btn btn--gold" href="./">Back to the shop</a>
   </main>
-  <script>try { localStorage.removeItem("almomin-bag"); } catch (e) {}</script>
+  <script>
+    try { localStorage.removeItem("almomin-bag"); } catch (e) {}
+    // Cash on delivery: /thanks?cod=ORDERNO(&pickup=1)
+    (function () {
+      var q = new URLSearchParams(location.search), no = q.get("cod");
+      if (no === null) return;
+      document.getElementById("thanksLede").textContent = "Your cash-on-delivery order" + (no ? " #" + no.replace(/[^A-Za-z0-9]/g, "") : "") +
+        " is placed. A confirmation is on its way to your email. We’ll contact you on WhatsApp or by phone to agree " +
+        (q.get("pickup") ? "a pickup time in Espoo" : "a delivery time") + ". Please have the amount ready in cash, in shā’ Allāh.";
+    })();
+  </script>
 </body>
 </html>

@@ -310,3 +310,35 @@ a.pc{text-decoration:none}
 #pd-add:disabled{opacity:.55; cursor:not-allowed; transform:none}
 .qty button:disabled{opacity:.35; cursor:not-allowed}
 .bag__max{display:block; margin-top:4px; font-size:12.5px; color:var(--rose)}
+
+/* ---- Free delivery strip (top of every page) ---- */
+.promo{margin:0; display:flex; justify-content:center; align-items:center; gap:8px; padding:7px 16px; background:linear-gradient(90deg,#C9A24A,#E4C574,#C9A24A); color:#0B2E27; font:500 13px/1.35 var(--f-body); text-align:center}
+.promo b{font-weight:800}
+.promo svg{flex:none}
+@media (max-width:560px){.promo{font-size:12px; padding:6px 12px} .promo svg{display:none}}
+.shop__free{display:flex; align-items:center; gap:12px; margin:6px 0 14px; padding:14px 18px; border-radius:14px; background:color-mix(in srgb,var(--gold) 14%,var(--paper)); border:1px solid color-mix(in srgb,var(--gold) 45%,transparent); color:var(--ink); font-size:15px}
+.shop__free svg{flex:none; color:var(--gold); width:22px; height:22px}
+.pp__perks .pp__free{color:var(--ink)} .pp__perks .pp__free b{color:var(--gold)}
+
+/* ---- Basket: free-delivery bar, pay online or cash on delivery ---- */
+.bag__free{display:grid; gap:6px; font-size:13.5px}
+.bag__free p{margin:0}
+.bag__bar{display:block; height:6px; border-radius:99px; background:var(--line); overflow:hidden}
+.bag__bar i{display:block; height:100%; width:0; border-radius:inherit; background:var(--gold); transition:width .5s var(--ease)}
+.bag__free.is-done p{color:var(--gold)} .bag__free.is-done .bag__bar{display:none}
+.payopt,.cod__how{border:0; margin:18px 0 0; padding:0; display:grid; gap:8px}
+.payopt legend,.cod__how legend{font:600 18px var(--f-display); margin-bottom:8px; padding:0}
+.payopt label,.cod__how label{display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border:1px solid var(--line); border-radius:12px; cursor:pointer; background:var(--paper); transition:border-color .2s, box-shadow .2s}
+.payopt label:has(input:checked),.cod__how label:has(input:checked){border-color:var(--gold); box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 18%,transparent)}
+.cod__how label:has(input:disabled){opacity:.55; cursor:not-allowed}
+.payopt input,.cod__how input{accent-color:var(--gold); margin-top:4px; flex:none}
+.payopt b,.cod__how b{display:block; font-size:15px} .payopt small,.cod__how small{display:block; color:var(--ink-2); font-size:12.5px; margin-top:2px}
+.cod{display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:4px 0 18px}
+.cod[hidden],.cod__addr[hidden],.bag__ship[hidden]{display:none}
+.cod__how{grid-column:1/-1; margin-top:14px}
+.cod__addr{grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.cod__f{grid-column:1/-1; display:grid; gap:5px; font-size:13px; font-weight:600; color:var(--ink-2)}
+.cod__half{grid-column:auto}
+.cod__f input,.cod__f select{height:46px; padding:0 14px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font:500 16px var(--f-body)}
+.cod__f input:focus,.cod__f select:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 18%,transparent)}
+.cod__hp{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden}

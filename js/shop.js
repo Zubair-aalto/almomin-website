@@ -114,13 +114,14 @@
     if (q || location.hash === "#search") {
       if (q) search.value = q;
       apply();
-  document.addEventListener("click", e => {
-    const a = e.target.closest("[data-search]"); if (!a || !search) return;
-    e.preventDefault(); $("collection").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    setTimeout(() => search.focus({ preventScroll: true }), reduce ? 0 : 450);
-  });
       requestAnimationFrame(() => { $("collection").scrollIntoView({ block: "start" }); search.focus({ preventScroll: true }); });
     }
+    // The search button in the top bar: scroll to the shop and put the cursor in the search box
+    document.addEventListener("click", e => {
+      const a = e.target.closest("[data-search]"); if (!a) return;
+      e.preventDefault(); $("collection").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      setTimeout(() => search.focus({ preventScroll: true }), reduce ? 0 : 450);
+    });
   }
   apply();
   chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) select(b); });
@@ -264,6 +265,13 @@
       </li>`;
     }).join("");
     $("bagSubtotal").textContent = money(subtotal());
+    // Free delivery in Espoo, Helsinki & Vantaa from €40
+    const left = FREE_OVER - subtotal(), done = left <= 0.0001;
+    $("bagFree").classList.toggle("is-done", done);
+    $("bagFreeText").innerHTML = done ? "<b>Free delivery unlocked</b> in Espoo, Helsinki &amp; Vantaa"
+      : `Add <b>${money(left)}</b> more for <b>free delivery</b> in Espoo, Helsinki &amp; Vantaa`;
+    $("bagFreeBar").style.width = Math.min(100, subtotal() / FREE_OVER * 100) + "%";
+    paintPay();
     $("bagWa").href = WA("Assalamu alaikum! I’d like to order:\n" + bag.map(l => `• ${l.qty} × ${nameOf(l.sku)} (${money(parse(l.sku).o.price * l.qty)})`).join("\n") + `\nSubtotal: ${money(subtotal())}`);
     $("bagMsg").textContent = "";
   };
@@ -276,9 +284,62 @@
   $("bagBtn").addEventListener("click", () => { renderBag(); bagDlg.showModal(); });
   bagDlg.addEventListener("click", e => { if (e.target === bagDlg || e.target.closest("[data-close-bag]")) bagDlg.close(); });
 
+  /* ---------- Pay online or cash on delivery ---------- */
+  const FREE_OVER = 40;
+  const codForm = $("codForm");
+  const payMode = () => ($("payOpt").querySelector("input:checked") || {}).value || "online";
+  const delivery = () => (codForm.querySelector("[name=delivery]:checked") || {}).value || "home";
+  function paintPay() {
+    const cod = payMode() === "cod", homeOk = subtotal() >= FREE_OVER;
+    codForm.hidden = !cod;
+    const home = codForm.querySelector("[name=delivery][value=home]");
+    home.disabled = !homeOk;
+    if (!homeOk && home.checked) codForm.querySelector("[name=delivery][value=pickup]").checked = true;
+    $("codHomeNote").textContent = homeOk ? "Espoo, Helsinki & Vantaa · free for your order" : `Espoo, Helsinki & Vantaa · from €${FREE_OVER} (add ${money(FREE_OVER - subtotal())} more)`;
+    $("codAddr").hidden = delivery() !== "home";
+    $("bagCheckout").textContent = cod ? "Place order · pay cash on delivery" : "Checkout securely";
+    $("bagPay").textContent = cod ? `You pay ${money(subtotal())} in cash when you get your books` : "Card · MobilePay · Apple Pay · Google Pay";
+    $("bagShip").hidden = cod;
+  }
+  $("payOpt").addEventListener("change", () => { paintPay(); $("bagMsg").textContent = ""; if (payMode() === "cod") codForm.querySelector("input:not([type=radio])").focus(); });
+  codForm.addEventListener("change", paintPay);
+  codForm.addEventListener("submit", e => { e.preventDefault(); $("bagCheckout").click(); });
+  const COD_ERR = {
+    name: "Please write your full name.", email: "Please check your email address.", phone: "Please write a phone number we can reach you on.",
+    address: "Please write your street address.", postal: "Please write a 5-digit postcode.", area: "Home delivery is for Espoo, Helsinki and Vantaa.",
+    min_total: `Free home delivery starts from €${FREE_OVER}. Add a little more, or choose pickup in Espoo.`
+  };
+  async function placeCod(btn, msg) {
+    const f = Object.fromEntries(new FormData(codForm));
+    f.delivery = delivery();
+    const local = !f.name || f.name.trim().length < 2 ? "name" : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email || "") ? "email"
+      : (f.phone || "").replace(/\D/g, "").length < 7 ? "phone"
+      : f.delivery === "home" && !(f.line1 || "").trim() ? "address" : f.delivery === "home" && !/^\d{5}$/.test((f.postal || "").trim()) ? "postal" : "";
+    if (local) { msg.textContent = COD_ERR[local]; msg.classList.add("is-err"); const el = codForm.querySelector(`[name=${local === "address" ? "line1" : local}]`); if (el) el.focus(); return; }
+    btn.disabled = true; btn.textContent = "Placing your order…";
+    try {
+      const r = await fetch("/api/order-cod", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...f, items: bag.map(l => ({ sku: l.sku, qty: l.qty })) }) });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && data.ok) {
+        bag = []; save();
+        location.href = "/thanks?cod=" + encodeURIComponent(data.id || "") + (f.delivery === "pickup" ? "&pickup=1" : ""); return;
+      }
+      throw new Error(data.error || "unavailable");
+    } catch (err) {
+      const m = /^(sold_out|not_enough):(.*)$/.exec(err.message);
+      msg.textContent = m ? `Sorry, “${m[2]}” ${m[1] === "sold_out" ? "has just sold out" : "doesn’t have that many in stock"}. Please change your basket and try again.`
+        : COD_ERR[err.message] || "Sorry, we couldn’t place the order right now. Please send it on WhatsApp instead.";
+      msg.classList.add("is-err");
+    }
+    btn.disabled = false; paintPay();
+  }
+
   /* ---------- Checkout ---------- */
   $("bagCheckout").addEventListener("click", async () => {
     const btn = $("bagCheckout"), msg = $("bagMsg");
+    msg.classList.remove("is-err");
+    if (payMode() === "cod") { msg.textContent = ""; return placeCod(btn, msg); }
     btn.disabled = true; btn.textContent = "Opening secure checkout…"; msg.textContent = "";
     try {
       const r = await fetch("/api/checkout", {

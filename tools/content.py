@@ -2,8 +2,8 @@
 
 ORDER = ["bundles", "baby", "story", "activity"]
 
-DELIVERY_FI = "Toimitus koko Suomeen: Matkahuolto 6,90 €, Posti 7,90 € tai maksuton nouto Espoosta."
-DELIVERY_EN = "Delivery anywhere in Finland: Matkahuolto €6.90, Posti €7.90, or free pickup in Espoo."
+DELIVERY_FI = "Toimitus koko Suomeen: Matkahuolto 6,90 €, Posti 7,90 € tai maksuton nouto Espoosta. Yli 40 €:n tilaukset toimitetaan ilmaiseksi Espooseen, Helsinkiin ja Vantaalle, ja niillä alueilla voit maksaa myös käteisellä toimituksen yhteydessä."
+DELIVERY_EN = "Delivery anywhere in Finland: Matkahuolto €6.90, Posti €7.90, or free pickup in Espoo. Free delivery in Espoo, Helsinki and Vantaa on orders over €40, with cash on delivery available there too."
 
 CATS = {
  "bundles": dict(
@@ -24,7 +24,7 @@ CATS = {
   en_faq=[("What age are the prophet story books for?", "They are best for ages 4–10. Younger children enjoy them read aloud; children from about 7 can read them on their own."),
           ("In what order should we read the prophet stories?", "Start with Bundle I (Adam, Cain and Abel, Nuh, Hud, Salih) and continue to Bundle IV, which ends with the life of Muhammad ﷺ. Our <a href=\"/guides/prophet-stories-for-kids-in-order/\">reading guide</a> lists every book in order."),
           ("What language are the books in?", "The books are in English, with Islamic names and phrases explained in the text."),
-          ("How fast is delivery?", "We send orders within 1–3 working days by Matkahuolto (€6.90) or Posti (€7.90), or you can collect for free in Espoo.")],
+          ("How fast is delivery?", "We send orders within 1–3 working days by Matkahuolto (€6.90) or Posti (€7.90), or you can collect for free in Espoo. Orders over €40 are delivered free in Espoo, Helsinki and Vantaa.")],
   fi_faq=[("Minkä ikäisille profeettatarinat sopivat?", "Parhaiten 4–10-vuotiaille. Pienemmille niitä luetaan ääneen, ja noin 7-vuotiaasta alkaen lapsi voi lukea niitä itse."),
           ("Ovatko kirjat suomeksi?", "Kirjat ovat englanninkielisiä. Monissa muslimiperheissä Suomessa lapset lukevat niitä englanniksi tai vanhempi kertoo tarinan omalla kielellään kuvia katsellen."),
           ("Missä järjestyksessä tarinat kannattaa lukea?", "Aloita sarjasta I (Aadam, Kain ja Aabel, Nooa, Hud, Salih) ja jatka sarjaan IV, joka päättyy profeetta Muhammadin ﷺ elämään."),
@@ -188,7 +188,7 @@ GUIDES_FI = [
 <h2>Kirjojen kieli</h2>
 <p>Valikoimamme kirjat ovat <b>englanninkielisiä</b>, ja osa on kaksikielisiä arabiaksi ja englanniksi. Monessa perheessä lapset lukevat englanniksi koulun ja harrastusten ansiosta. Pienten kanssa voit myös kertoa tarinan omalla kielelläsi – suomeksi, urduksi, arabiaksi tai somaliksi – kuvia katsellen.</p>
 <h2>Tilaaminen</h2>
-<p>Toimitamme koko Suomeen: Matkahuolto 6,90 €, Posti 7,90 € tai maksuton nouto Espoosta. Maksu kortilla tai MobilePaylla. Katso kaikki <a href="/fi/profeettatarinat/">profeettatarinat</a>, <a href="/fi/vauvakirjat/">vauvakirjat</a>, <a href="/fi/tarinakirjat/">tarinakirjat</a> ja <a href="/fi/puuhakirjat-ja-pelit/">puuhat ja pelit</a>.</p>"""),
+<p>Toimitamme koko Suomeen: Matkahuolto 6,90 €, Posti 7,90 € tai maksuton nouto Espoosta. Yli 40 €:n tilaukset toimitamme ilmaiseksi Espooseen, Helsinkiin ja Vantaalle, ja siellä voit maksaa myös käteisellä. Maksu kortilla tai MobilePaylla. Katso kaikki <a href="/fi/profeettatarinat/">profeettatarinat</a>, <a href="/fi/vauvakirjat/">vauvakirjat</a>, <a href="/fi/tarinakirjat/">tarinakirjat</a> ja <a href="/fi/puuhakirjat-ja-pelit/">puuhat ja pelit</a>.</p>"""),
 ]
 
 HEROES = dict(

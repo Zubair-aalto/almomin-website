@@ -14,7 +14,7 @@ async function verified(body, header, secret) {
   return parts.filter(x => x.startsWith("v1=")).some(x => same(x.slice(3), want));
 }
 
-async function lowerStock(env, cart, orderId) {
+export async function lowerStock(env, cart, orderId) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const { text, a, b, data, sha } = await readShopData(env);
     const byId = Object.fromEntries(data.items.map(i => [i.id, i]));

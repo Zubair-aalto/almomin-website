@@ -42,23 +42,31 @@ export async function onRequestPost({ request, env }) {
   f.set("metadata[ship]", String(ship));
   chunk(f, "items", JSON.stringify(basket.lines.map(l => [l.name, l.qty, l.unit * l.qty])));
   chunk(f, "cart", basket.cart);
-  let pi;
+  let pi, saveError = "";
   try { pi = await stripe(env, "payment_intents", { method: "POST", form: f }); }
-  catch (e) { console.error("cod order failed", e.message); return json(502, { error: "order_failed" }); }
+  catch (e) {
+    // Never lose the order: if Stripe refuses, the emails below still carry everything (it just won't be in the admin)
+    console.error("cod order not saved in Stripe", e.message); saveError = e.message || "stripe_error";
+    const meta = {}; for (const [k, v] of f) { const m = /^metadata\[(.+)\]$/.exec(k); if (m) meta[m[1]] = v; }
+    pi = { id: "pi_" + Date.now().toString(36).toUpperCase(), object: "payment_intent", amount: Number(f.get("amount")), currency: "eur", created: Math.floor(Date.now() / 1000), metadata: meta, unsaved: true };
+  }
 
   // Stock, then the two emails. The order is already saved, so a failure here is only logged.
-  try {
+  if (!pi.unsaved) try {
     const cart = basket.cart.split(",").filter(Boolean).map(x => { const i = x.lastIndexOf("*"); return [x.slice(0, i), parseInt(x.slice(i + 1), 10) || 0]; });
     if (env.GITHUB_TOKEN && await lowerStock(env, cart, pi.id) !== null) {
       const s = new URLSearchParams(); s.set("metadata[stock_done]", "1");
       await stripe(env, "payment_intents/" + pi.id, { method: "POST", form: s });
     }
   } catch (e) { console.error("cod stock update failed", e.message); }
+  const sent = [];
   if (mailConfigured(env)) {
     const o = orderFromIntent(pi);
+    if (saveError) o.warning = `This order could not be saved in Stripe, so it is NOT in the admin. Keep this email. (Stripe said: ${saveError})`;
     for (const [who, fn] of [["owner", sendOwnerEmail], ["customer", sendCustomerEmail]]) {
-      try { await fn(env, o); await markMailed(env, pi.id, who); } catch (e) { console.error(`cod ${who} email failed`, e.message); }
+      try { await fn(env, o); sent.push(who); if (!pi.unsaved) await markMailed(env, pi.id, who); } catch (e) { console.error(`cod ${who} email failed`, e.message); }
     }
   }
-  return json(200, { ok: true, id: pi.id.slice(-8) });
+  if (pi.unsaved && !sent.includes("owner")) return json(502, { error: "order_failed", detail: saveError });
+  return json(200, { ok: true, id: pi.id.slice(-8), ...(saveError ? { saved: false } : {}) });
 }

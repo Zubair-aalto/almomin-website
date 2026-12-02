@@ -325,11 +325,12 @@
         bag = []; save();
         location.href = "/thanks?cod=" + encodeURIComponent(data.id || "") + (f.delivery === "pickup" ? "&pickup=1" : ""); return;
       }
+      if (data.detail) console.warn("Order not placed:", data.detail);
       throw new Error(data.error || "unavailable");
     } catch (err) {
       const m = /^(sold_out|not_enough):(.*)$/.exec(err.message);
       msg.textContent = m ? `Sorry, “${m[2]}” ${m[1] === "sold_out" ? "has just sold out" : "doesn’t have that many in stock"}. Please change your basket and try again.`
-        : COD_ERR[err.message] || "Sorry, we couldn’t place the order right now. Please send it on WhatsApp instead.";
+        : COD_ERR[err.message] || `Sorry, we couldn’t place the order right now (${String(err.message).slice(0, 60)}). Please send it on WhatsApp instead.`;
       msg.classList.add("is-err");
     }
     btn.disabled = false; paintPay();

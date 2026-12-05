@@ -3,6 +3,7 @@
 // FREE_DELIVERY_OVER_EUR (default 40): orders from this amount get free delivery in Espoo, Helsinki and Vantaa.
 import { ITEMS } from "../../lib/catalog.js";
 import { json } from "../../lib/server.js";
+import { readCoupons, checkCoupon, applyDiscount, normCode } from "../../lib/coupons.js";
 
 const DEFAULT_SHIPPING = { posti: "7.90", matkahuolto: "6.90" };   // keep in sync with the website text
 const cents = eur => Math.round(Number(eur) * 100);
@@ -44,6 +45,16 @@ export function priceBasket(items) {
   const cart = Object.entries(wanted).map(([sku, q]) => `${sku}*${q}`).join(",");
   return { lines, cart, subtotal: lines.reduce((t, l) => t + l.unit * l.qty, 0) };
 }
+// Applies a coupon code to a priced basket: lower line prices, subtotal after the discount, and the code and discount for the order.
+export async function withCoupon(env, basket, code) {
+  if (!normCode(code)) return basket;
+  let list;
+  try { ({ list } = await readCoupons(env)); } catch (e) { console.error("coupons", e.message); throw new Error("coupon_unavailable"); }
+  const r = checkCoupon(list, code, basket.subtotal);
+  if (r.error) throw new Error(r.error);
+  return { ...basket, lines: applyDiscount(basket.lines, r.discount, r.coupon.code), subtotal: basket.subtotal - r.discount, coupon: r.coupon.code, discount: r.discount };
+}
+export const couponMeta = (p, basket) => { if (basket.coupon) { p.set("metadata[coupon]", basket.coupon); p.set("metadata[discount]", String(basket.discount)); } };
 export const chunk = (p, key, str) => { for (let c = 0; c * 480 < str.length && c < 20; c++) p.set(`metadata[${key}_${c}]`, str.slice(c * 480, c * 480 + 480)); };
 
 export function buildSession(basket, origin, shipping) {
@@ -57,6 +68,7 @@ export function buildSession(basket, origin, shipping) {
   p.set("phone_number_collection[enabled]", "true");
   p.set("billing_address_collection", "auto");
   chunk(p, "cart", cart);
+  couponMeta(p, basket);
   lines.forEach((l, i) => {
     const L = `line_items[${i}]`;
     p.set(`${L}[quantity]`, String(l.qty));
@@ -82,7 +94,7 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch { return json(400, { error: "bad_json" }); }
   const origin = new URL(request.url).origin;
   let params;
-  try { const basket = priceBasket(body.items); params = buildSession(basket, origin, shippingOptions(env, basket.subtotal)); }
+  try { const basket = await withCoupon(env, priceBasket(body.items), body.coupon); params = buildSession(basket, origin, shippingOptions(env, basket.subtotal)); }
   catch (e) { return json(400, { error: e.message }); }
   const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",

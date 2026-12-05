@@ -3,7 +3,8 @@
 // online), with metadata cod=1 and the details, so it shows in the admin next to the card orders. Stock is lowered and the order emails are sent right away.
 // Optional setting: COD_ENABLED ("false" turns cash on delivery off).
 import { json, stripe } from "../../lib/server.js";
-import { priceBasket, chunk, freeOverCents } from "./checkout.js";
+import { priceBasket, chunk, freeOverCents, withCoupon, couponMeta } from "./checkout.js";
+import { useCoupon } from "../../lib/coupons.js";
 import { lowerStock } from "./stripe-webhook.js";
 import { orderFromCod, sendOwnerEmail, sendCustomerEmail, markMailed, mailConfigured, inFreeArea } from "../../lib/mail.js";
 
@@ -23,7 +24,7 @@ export async function onRequestPost({ request, env }) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return bad("email");
   if (c.phone.replace(/\D/g, "").length < 7) return bad("phone");
   let basket;
-  try { basket = priceBasket(b.items); } catch (e) { return bad(e.message); }
+  try { basket = await withCoupon(env, priceBasket(b.items), b.coupon); } catch (e) { return bad(e.message); }
   if (c.delivery === "home") {
     if (!c.line1) return bad("address");
     if (!/^\d{5}$/.test(c.postal)) return bad("postal");
@@ -49,6 +50,7 @@ export async function onRequestPost({ request, env }) {
   f.set("metadata[ship]", String(ship));
   chunk(f, "items", JSON.stringify(basket.lines.map(l => [l.name, l.qty, l.unit * l.qty])));
   chunk(f, "cart", basket.cart);
+  couponMeta(f, basket);
   let pi, saveError = "";
   try {
     pi = await stripe(env, "checkout/sessions", { method: "POST", form: f });
@@ -70,6 +72,7 @@ export async function onRequestPost({ request, env }) {
       await stripe(env, "checkout/sessions/" + pi.id, { method: "POST", form: s });
     }
   } catch (e) { console.error("cod stock update failed", e.message); }
+  if (!pi.unsaved && basket.coupon) try { await useCoupon(env, basket.coupon, pi.id); } catch (e) { console.error("coupon count failed", e.message); }
   const sent = [];
   if (mailConfigured(env)) {
     const o = orderFromCod(pi);

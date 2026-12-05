@@ -264,15 +264,16 @@
         <div class="bag__right"><b>${money(o.price * l.qty)}</b><button type="button" class="bag__rm" data-rm="${i}">Remove</button></div>
       </li>`;
     }).join("");
-    $("bagSubtotal").textContent = money(subtotal());
-    // Free delivery in Espoo, Helsinki & Vantaa from €40
-    const left = FREE_OVER - subtotal(), done = left <= 0.0001;
+    paintCoupon();
+    $("bagSubtotal").textContent = money(net());
+    // Free delivery in Espoo, Helsinki & Vantaa from €40 (counted after the coupon)
+    const left = FREE_OVER - net(), done = left <= 0.0001;
     $("bagFree").classList.toggle("is-done", done);
     $("bagFreeText").innerHTML = done ? "<b>Free delivery unlocked</b> in Espoo, Helsinki &amp; Vantaa"
       : `Add <b>${money(left)}</b> more for <b>free delivery</b> in Espoo, Helsinki &amp; Vantaa`;
-    $("bagFreeBar").style.width = Math.min(100, subtotal() / FREE_OVER * 100) + "%";
+    $("bagFreeBar").style.width = Math.min(100, net() / FREE_OVER * 100) + "%";
     paintPay();
-    $("bagWa").href = WA("Assalamu alaikum! I’d like to order:\n" + bag.map(l => `• ${l.qty} × ${nameOf(l.sku)} (${money(parse(l.sku).o.price * l.qty)})`).join("\n") + `\nSubtotal: ${money(subtotal())}`);
+    $("bagWa").href = WA("Assalamu alaikum! I’d like to order:\n" + bag.map(l => `• ${l.qty} × ${nameOf(l.sku)} (${money(parse(l.sku).o.price * l.qty)})`).join("\n") + (coupon && coupon.discount ? `\nCoupon ${coupon.code}: −${money(coupon.discount / 100)}` : "") + `\nSubtotal: ${money(net())}`);
     $("bagMsg").textContent = "";
   };
   $("bagList").addEventListener("click", e => {
@@ -284,21 +285,75 @@
   $("bagBtn").addEventListener("click", () => { renderBag(); bagDlg.showModal(); });
   bagDlg.addEventListener("click", e => { if (e.target === bagDlg || e.target.closest("[data-close-bag]")) bagDlg.close(); });
 
+  /* ---------- Coupon code ---------- */
+  // { code, discount (cents), label, sig }: sig = the basket it was checked for; checked again when the basket changes
+  let coupon = null;
+  const COUPON_KEY = "almomin-coupon";
+  const sig = () => bag.map(l => l.sku + "*" + l.qty).join(",");
+  const net = () => Math.max(0, subtotal() - (coupon && coupon.sig === sig() ? coupon.discount / 100 : 0));
+  const COUPON_ERR = {
+    coupon_invalid: "This code isn’t valid. Please check the spelling.", coupon_expired: "Sorry, this code has expired.",
+    coupon_used_up: "Sorry, this code has already been used up.", coupon_unavailable: "Coupons can’t be checked right now. Please try again in a moment."
+  };
+  const couponErr = e => { const m = /^coupon_min:(.*)$/.exec(e); return m ? `This code works on orders from ${money(+m[1])} (before delivery).` : COUPON_ERR[e]; };
+  async function checkCode(code, quiet) {
+    const s = sig();
+    try {
+      const r = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, items: bag.map(l => ({ sku: l.sku, qty: l.qty })) }) });
+      const d = await r.json().catch(() => ({}));
+      if (s !== sig()) return;                                   // basket changed meanwhile: a newer check follows
+      if (r.ok && d.ok) { coupon = { code: d.code, discount: d.discount, label: d.label, sig: s }; sessionStorage.setItem(COUPON_KEY, d.code); $("couponMsg").textContent = ""; }
+      else {
+        coupon = null; if (!quiet || d.error !== "coupon_unavailable") sessionStorage.removeItem(COUPON_KEY);
+        $("couponMsg").textContent = couponErr(d.error) || "This code can’t be used.";
+        $("couponForm").hidden = false; $("couponCode").value = code;
+      }
+    } catch { if (!quiet) $("couponMsg").textContent = COUPON_ERR.coupon_unavailable; }
+    renderBag();
+  }
+  function paintCoupon() {
+    const on = !!(coupon && coupon.sig === sig()), saved = sessionStorage.getItem(COUPON_KEY);
+    if (!bag.length) { coupon = null; $("coupon").hidden = true; } else $("coupon").hidden = false;
+    // basket changed since the last check: check the code again
+    if (bag.length && saved && !(coupon && coupon.sig === sig()) && !paintCoupon.busy) { paintCoupon.busy = true; checkCode(saved, true).finally(() => paintCoupon.busy = false); }
+    $("couponOn").hidden = !on;
+    $("couponOpen").hidden = on || !$("couponForm").hidden;
+    if (on) { $("couponName").textContent = coupon.code; $("couponLabel").textContent = "(" + coupon.label + ")"; $("couponOff").textContent = "−" + money(coupon.discount / 100); $("couponForm").hidden = true; }
+    $("bagSumLabel").textContent = on ? "Subtotal after coupon" : "Subtotal";
+  }
+  $("couponOpen").onclick = () => { $("couponForm").hidden = false; $("couponOpen").hidden = true; $("couponOpen").setAttribute("aria-expanded", "true"); $("couponCode").focus(); };
+  $("couponForm").onsubmit = async e => {
+    e.preventDefault();
+    const code = $("couponCode").value.trim().toUpperCase().replace(/\s+/g, "");
+    if (!code) { $("couponMsg").textContent = "Please type your coupon code."; return; }
+    $("couponApply").disabled = true; $("couponMsg").textContent = "Checking…";
+    await checkCode(code, false);
+    $("couponApply").disabled = false;
+  };
+  $("couponRm").onclick = () => { coupon = null; sessionStorage.removeItem(COUPON_KEY); $("couponMsg").textContent = ""; $("couponCode").value = ""; renderBag(); };
+  const couponFor = () => coupon && coupon.sig === sig() ? coupon.code : "";
+  // A coupon error from checkout: drop the coupon and say why
+  function couponFailed(e, msg) {
+    const t = couponErr(e); if (!t) return false;
+    coupon = null; sessionStorage.removeItem(COUPON_KEY); renderBag();
+    msg.textContent = t + " The coupon has been removed, please check your new total."; msg.classList.add("is-err"); return true;
+  }
+
   /* ---------- Pay online or cash on delivery ---------- */
   const FREE_OVER = 40;
   const codForm = $("codForm");
   const payMode = () => ($("payOpt").querySelector("input:checked") || {}).value || "online";
   const delivery = () => (codForm.querySelector("[name=delivery]:checked") || {}).value || "home";
   function paintPay() {
-    const cod = payMode() === "cod", homeOk = subtotal() >= FREE_OVER;
+    const cod = payMode() === "cod", homeOk = net() >= FREE_OVER - 0.0001;
     codForm.hidden = !cod;
     const home = codForm.querySelector("[name=delivery][value=home]");
     home.disabled = !homeOk;
     if (!homeOk && home.checked) codForm.querySelector("[name=delivery][value=pickup]").checked = true;
-    $("codHomeNote").textContent = homeOk ? "Espoo, Helsinki & Vantaa · free for your order" : `Espoo, Helsinki & Vantaa · from €${FREE_OVER} (add ${money(FREE_OVER - subtotal())} more)`;
+    $("codHomeNote").textContent = homeOk ? "Espoo, Helsinki & Vantaa · free for your order" : `Espoo, Helsinki & Vantaa · from €${FREE_OVER} (add ${money(FREE_OVER - net())} more)`;
     $("codAddr").hidden = delivery() !== "home";
     $("bagCheckout").textContent = cod ? "Place order · pay cash on delivery" : "Checkout securely";
-    $("bagPay").textContent = cod ? `You pay ${money(subtotal())} in cash when you get your books` : "Card · MobilePay · Apple Pay · Google Pay";
+    $("bagPay").textContent = cod ? `You pay ${money(net())} in cash when you get your books` : "Card · MobilePay · Apple Pay · Google Pay";
     $("bagShip").hidden = cod;
   }
   $("payOpt").addEventListener("change", () => { paintPay(); $("bagMsg").textContent = ""; if (payMode() === "cod") codForm.querySelector("input:not([type=radio])").focus(); });
@@ -319,15 +374,16 @@
     btn.disabled = true; btn.textContent = "Placing your order…";
     try {
       const r = await fetch("/api/order-cod", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, items: bag.map(l => ({ sku: l.sku, qty: l.qty })) }) });
+        body: JSON.stringify({ ...f, coupon: couponFor(), items: bag.map(l => ({ sku: l.sku, qty: l.qty })) }) });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.ok) {
-        bag = []; save();
+        bag = []; save(); sessionStorage.removeItem(COUPON_KEY);
         location.href = "/thanks?cod=" + encodeURIComponent(data.id || "") + (f.delivery === "pickup" ? "&pickup=1" : ""); return;
       }
       if (data.detail) console.warn("Order not placed:", data.detail);
       throw new Error(data.error || "unavailable");
     } catch (err) {
+      if (couponFailed(err.message, msg)) { btn.disabled = false; paintPay(); return; }
       const m = /^(sold_out|not_enough):(.*)$/.exec(err.message);
       msg.textContent = m ? `Sorry, “${m[2]}” ${m[1] === "sold_out" ? "has just sold out" : "doesn’t have that many in stock"}. Please change your basket and try again.`
         : COD_ERR[err.message] || `Sorry, we couldn’t place the order right now (${String(err.message).slice(0, 60)}). Please send it on WhatsApp instead.`;
@@ -345,12 +401,13 @@
     try {
       const r = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: bag.map(l => ({ sku: l.sku, qty: l.qty })) })
+        body: JSON.stringify({ coupon: couponFor(), items: bag.map(l => ({ sku: l.sku, qty: l.qty })) })
       });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.url) { location.href = data.url; return; }
       throw new Error(data.error || "unavailable");
     } catch (err) {
+      if (couponFailed(err.message, msg)) { btn.disabled = false; btn.textContent = "Checkout securely"; return; }
       const m = /^(sold_out|not_enough):(.*)$/.exec(err.message);
       msg.textContent = m ? `Sorry, “${m[2]}” ${m[1] === "sold_out" ? "has just sold out" : "doesn’t have that many in stock"}. Please change your basket and try again.`
         : "Online payment isn’t available right now. You can send this order on WhatsApp instead and pay by MobilePay or card.";

@@ -342,3 +342,18 @@ a.pc{text-decoration:none}
 .cod__f input,.cod__f select{height:46px; padding:0 14px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font:500 16px var(--f-body)}
 .cod__f input:focus,.cod__f select:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 18%,transparent)}
 .cod__hp{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden}
+
+/* ---- Basket: coupon code ---- */
+.coupon{display:grid; gap:6px; font-size:14px}
+.coupon[hidden],.coupon [hidden]{display:none}
+.coupon__open{justify-self:start; border:0; background:none; padding:2px 0; color:var(--ink); font:inherit; text-decoration:underline; text-decoration-color:var(--gold); text-underline-offset:3px; cursor:pointer}
+.coupon__form{display:flex; gap:8px}
+.coupon__form input{flex:1; min-width:0; height:42px; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font:500 16px var(--f-body,inherit); text-transform:uppercase; letter-spacing:.05em}
+.coupon__form input::placeholder{text-transform:none; letter-spacing:0}
+.coupon__form input:focus-visible{outline:2px solid var(--gold); outline-offset:1px}
+.bag__foot .coupon__form .btn{width:auto; flex:none}
+.coupon__on{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:0; color:var(--ink)}
+.coupon__on b:last-child{color:var(--gold); font-variant-numeric:lining-nums; white-space:nowrap}
+.coupon__on small{color:var(--ink-2)}
+.coupon__rm{border:0; background:none; padding:0 0 0 4px; color:var(--ink-2); font-size:12.5px; text-decoration:underline; cursor:pointer}
+.coupon__msg{margin:0; font-size:13px; color:var(--rose)} .coupon__msg:empty{display:none}

@@ -96,3 +96,15 @@ fieldset{border:1px solid var(--line); border-radius:12px; padding:12px 14px} le
 
 .pill--cod{background:#FBF3DC; color:#7A5A12; border:1px solid #E8D29A}
 .order__cod{font-weight:700; color:#7A5A12}
+
+/* Coupons */
+.cform{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 18px 8px; margin:12px 0 16px}
+.cform h2{margin:0 0 12px; font-size:20px}
+.cform__grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px 16px; margin-bottom:12px}
+.cform__grid label{display:flex; flex-direction:column; gap:4px; font-weight:500} .cform__grid small{font-weight:400; color:var(--ink-2)}
+.cform__val{display:flex; gap:6px} .cform__val input{flex:1; min-width:0} .cform__val select{width:auto}
+.ccode{font-family:ui-monospace,Menlo,monospace; letter-spacing:.04em}
+.cact{white-space:nowrap; text-align:right} .clink--del{color:var(--err)}
+.cform__grid label{justify-content:flex-end}
+.cform .ed__btns{position:static; background:none; border:0; padding:0; margin:12px 0 4px; box-shadow:none}
+.cact .link{margin-left:10px}

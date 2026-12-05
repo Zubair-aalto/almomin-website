@@ -4,6 +4,7 @@
 // Setup: Stripe → Developers → Webhooks → endpoint https://almomin.eu/api/stripe-webhook, event checkout.session.completed;
 // its signing secret (whsec_…) goes in Cloudflare as STRIPE_WEBHOOK_SECRET.
 import { json, stripe, github, hmac, same, readShopData, b64FromText } from "../../lib/server.js";
+import { useCoupon } from "../../lib/coupons.js";
 import { loadOrder, orderFromSession, sendOwnerEmail, sendCustomerEmail, markMailed, mailConfigured } from "../../lib/mail.js";
 
 async function verified(body, header, secret) {
@@ -54,6 +55,11 @@ export async function onRequestPost({ request, env }) {
     console.error("stock update failed", e.message);
     return json(500, { error: e.message });   // Stripe retries later
   }
+  if (s.metadata?.coupon && s.metadata?.coupon_done !== "1") try {      // count one use of the coupon
+    await useCoupon(env, s.metadata.coupon, s.id);
+    const f = new URLSearchParams(); f.set("metadata[coupon_done]", "1");
+    await stripe(env, "checkout/sessions/" + s.id, { method: "POST", form: f });
+  } catch (e) { console.error("coupon count failed", e.message); }
   // Order emails: to the shop owner and a confirmation to the customer (each sent once)
   if (!mailConfigured(env)) return json(200, { ok: true, email: "not_configured" });
   const o = orderFromSession(s); const failed = [];

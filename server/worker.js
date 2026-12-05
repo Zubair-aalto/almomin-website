@@ -2,6 +2,8 @@
 // Requests to /api/* run the handlers below; everything else is the static website from dist/ (see wrangler.jsonc).
 import * as checkout from "./api/checkout.js";
 import * as orderCod from "./api/order-cod.js";
+import * as coupon from "./api/coupon.js";
+import * as coupons from "./api/admin/coupons.js";
 import * as webhook from "./api/stripe-webhook.js";
 import * as login from "./api/admin/login.js";
 import * as orders from "./api/admin/orders.js";
@@ -14,6 +16,8 @@ import { json } from "../lib/server.js";
 const ROUTES = {
   "/api/checkout": checkout,
   "/api/order-cod": orderCod,
+  "/api/coupon": coupon,
+  "/api/admin/coupons": coupons,
   "/api/stripe-webhook": webhook,
   "/api/admin/login": login,
   "/api/admin/orders": orders,

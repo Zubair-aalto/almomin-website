@@ -14,6 +14,10 @@
     wrong_password: "Wrong password.",
     stripe_not_configured: "The Stripe key (STRIPE_SECRET_KEY) is missing in Cloudflare.",
     github_not_configured: "Saving needs GITHUB_TOKEN in Cloudflare → almomin → Settings → Variables and Secrets.",
+    coupon_bad_code: "The code needs 3–24 letters or numbers (a dash is OK), no spaces.",
+    coupon_bad_value: "The discount must be more than 0 (at most 100% or €500).",
+    coupon_bad_date: "Please pick a valid date.",
+    coupon_exists: "There is already a coupon with this code.",
     changed_elsewhere: "The products were changed somewhere else meanwhile. Reload the page and make your change again."
   };
   const errText = e => ERR[e] || (/permission|not have the required/i.test(e) ? "Stripe key needs more permissions: " + e : e) || "Something went wrong.";
@@ -49,8 +53,9 @@
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => openTab(b.dataset.tab));
   function openTab(t) {
     document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
-    ["orders", "customers", "products"].forEach(p => $("pane-" + p).hidden = p !== t);
+    ["orders", "customers", "products", "coupons"].forEach(p => $("pane-" + p).hidden = p !== t);
     if (t === "products" && !products) loadProducts();
+    if (t === "coupons" && !coupons) loadCoupons();
   }
 
   /* ---------------- Orders ---------------- */
@@ -86,7 +91,7 @@
           <b class="order__total">${eur(o.total)}</b>
         </header>
         <div class="order__body">
-          <ul class="order__items">${o.items.map(i => `<li><span>${i.qty} ×</span> ${esc(i.name)} <em>${eur(i.amount)}</em></li>`).join("")}
+          <ul class="order__items">${o.items.map(i => `<li><span>${i.qty} ×</span> ${esc(i.name)} <em>${eur(i.amount)}</em></li>`).join("")}${o.coupon ? `<li class="order__ship"><span></span> Coupon ${esc(o.coupon)} (included above) <em>−${eur(o.discount)}</em></li>` : ""}
             <li class="order__ship"><span></span> ${esc(o.delivery.name || "Delivery")} <em>${eur(o.delivery.amount)}</em></li></ul>
           <div class="order__who">
             <p><b>${o.shipping ? "Send to" : "Pickup in Espoo"}</b><br>${esc(o.shipping?.name || o.customer.name)}${o.shipping ? `<br>${esc(addr(o.shipping.address))}` : ""}</p>
@@ -310,6 +315,65 @@
     } catch (e) { $("edMsg").textContent = e.message; }
     $("edSave").disabled = false;
   }
+
+  /* ---------------- Coupons ---------------- */
+  let coupons = null, cEditing = null;
+  const cOff = c => c.type === "percent" ? `${c.value}% off` : `${money(c.value)} off`;
+  const todayStr = () => new Date().toLocaleDateString("en-CA");
+  function cState(c) {
+    if (!c.active) return ["Paused", "cancelled"];
+    if (c.expires && c.expires < todayStr()) return ["Expired", "cancelled"];
+    if (c.limit && (c.used || 0) >= c.limit) return ["Used up", "cancelled"];
+    return ["Active", "shipped"];
+  }
+  async function loadCoupons() {
+    $("cMsg").textContent = "Loading coupons…";
+    try {
+      const d = await api("admin-coupons"); coupons = d.coupons;
+      $("cMsg").textContent = d.locked ? "The saved coupons were locked with an older admin password and can’t be read. Create them again here." : "";
+    } catch (e) { $("cMsg").textContent = e.message; coupons = []; }
+    renderCoupons();
+  }
+  function renderCoupons() {
+    const list = [...coupons].sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+    $("cTable").querySelector("tbody").innerHTML = list.length ? list.map(c => { const [st, cls] = cState(c); return `
+      <tr><td><b class="ccode">${esc(c.code)}</b>${c.note ? `<br><small>${esc(c.note)}</small>` : ""}</td><td>${cOff(c)}</td>
+        <td>${c.min ? money(c.min) : "—"}</td><td>${c.expires ? new Date(c.expires + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "No end"}</td>
+        <td class="num">${c.used || 0}${c.limit ? " / " + c.limit : ""}</td><td><span class="pill pill--${cls}">${st}</span></td>
+        <td class="cact"><button type="button" class="link" data-cedit="${esc(c.code)}">Edit</button> <button type="button" class="link" data-ctoggle="${esc(c.code)}">${c.active ? "Pause" : "Turn on"}</button> <button type="button" class="link clink--del" data-cdel="${esc(c.code)}">Delete</button></td></tr>`; }).join("")
+      : `<tr><td colspan="7" class="empty">No coupons yet. Create your first one above.</td></tr>`;
+  }
+  function cFill(c) {
+    cEditing = c; const f = $("cForm");
+    f.code.value = c ? c.code : ""; f.value.value = c ? c.value : ""; f.type.value = c ? c.type : "percent";
+    f.min.value = c && c.min ? c.min : ""; f.expires.value = c ? c.expires : ""; f.limit.value = c && c.limit ? c.limit : "";
+    f.note.value = c ? c.note || "" : ""; f.active.checked = c ? c.active : true;
+    $("cTitle").textContent = c ? "Edit coupon " + c.code : "New coupon"; $("cCancel").hidden = !c;
+  }
+  async function cSave(c, was) {
+    const r = await api("admin-coupons", { save: c, was }); coupons = r.coupons; renderCoupons();
+  }
+  $("cForm").onsubmit = async e => {
+    e.preventDefault(); const f = e.target;
+    const c = { code: f.code.value, value: f.value.value, type: f.type.value, min: f.min.value, expires: f.expires.value, limit: f.limit.value, note: f.note.value, active: f.active.checked };
+    $("cSave").disabled = true; $("cMsg").textContent = "Saving…";
+    try { await cSave(c, cEditing && cEditing.code); $("cMsg").textContent = `Saved ✓ Customers can use ${c.code.trim().toUpperCase()} now.`; cFill(null); }
+    catch (err) { $("cMsg").textContent = err.message; }
+    $("cSave").disabled = false;
+  };
+  $("cCancel").onclick = () => { cFill(null); $("cMsg").textContent = ""; };
+  $("cTable").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const code = b.dataset.cedit || b.dataset.ctoggle || b.dataset.cdel, c = coupons.find(x => x.code === code); if (!c) return;
+    if (b.dataset.cedit) { cFill(c); $("cForm").scrollIntoView({ behavior: "smooth" }); return; }
+    b.disabled = true; $("cMsg").textContent = "Saving…";
+    try {
+      if (b.dataset.ctoggle) await cSave({ ...c, active: !c.active }, c.code);
+      else if (confirm(`Delete coupon ${c.code}? Customers won’t be able to use it any more.`)) { const r = await api("admin-coupons", { remove: c.code }); coupons = r.coupons; renderCoupons(); if (cEditing && cEditing.code === c.code) cFill(null); }
+      $("cMsg").textContent = "";
+    } catch (err) { $("cMsg").textContent = err.message; }
+    b.disabled = false;
+  });
 
   /* ---------------- Start ---------------- */
   function start() { show(true); openTab("orders"); loadOrders(); }

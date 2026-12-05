@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Amiri:wght@400;700&family=Manrope:wght@400;500;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=8">
-  <link rel="stylesheet" href="css/own-logo.css?v=17">
+  <link rel="stylesheet" href="css/own-logo.css?v=18">
   <script type="importmap">
   { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -231,7 +231,16 @@
         </form>
       </div>
       <div class="bag__foot" id="bagFoot">
-        <p class="bag__sum"><span>Subtotal</span><b id="bagSubtotal">€0.00</b></p>
+        <div class="coupon" id="coupon">
+          <button type="button" class="coupon__open" id="couponOpen" aria-expanded="false">Have a coupon code?</button>
+          <form class="coupon__form" id="couponForm" hidden novalidate>
+            <input id="couponCode" placeholder="Coupon code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" aria-label="Coupon code">
+            <button class="btn btn--line btn--sm" type="submit" id="couponApply">Apply</button>
+          </form>
+          <p class="coupon__on" id="couponOn" hidden><span>Coupon <b id="couponName"></b> <small id="couponLabel"></small> <button type="button" class="coupon__rm" id="couponRm">Remove</button></span><b id="couponOff"></b></p>
+          <p class="coupon__msg" id="couponMsg" role="status"></p>
+        </div>
+        <p class="bag__sum"><span id="bagSumLabel">Subtotal</span><b id="bagSubtotal">€0.00</b></p>
         <div class="bag__free" id="bagFree"><p id="bagFreeText"></p><span class="bag__bar"><i id="bagFreeBar"></i></span></div>
         <p class="bag__ship" id="bagShip">Delivery: Matkahuolto €6.90 · Posti €7.90 · Pickup in Espoo free · Free in Espoo, Helsinki &amp; Vantaa over €40. Choose at checkout.</p>
         <button class="btn btn--gold btn--lg" type="button" id="bagCheckout">Checkout securely</button>
@@ -374,7 +383,7 @@
   <script src="js/shop-data.js?v=15"></script>
   <script src="js/main.js?v=9"></script>
   <script src="js/contact.js?v=1"></script>
-  <script src="js/shop.js?v=12"></script>
+  <script src="js/shop.js?v=13"></script>
   <script type="module">
     // Load the 3D hero after the page has painted, so text and images appear first
     const go = () => import("./js/hero3d.js?v=5");

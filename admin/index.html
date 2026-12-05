@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=5">
+  <link rel="stylesheet" href="/admin/admin.css?v=6">
 </head>
 <body>
   <!-- Login -->
@@ -33,6 +33,7 @@
           <button role="tab" type="button" data-tab="orders" aria-selected="true">Orders</button>
           <button role="tab" type="button" data-tab="customers" aria-selected="false">Customers</button>
           <button role="tab" type="button" data-tab="products" aria-selected="false">Products</button>
+          <button role="tab" type="button" data-tab="coupons" aria-selected="false">Coupons</button>
         </nav>
         <button class="top__out" type="button" id="logout">Log out</button>
       </div>
@@ -80,6 +81,32 @@
     </section>
   </div>
 
+    <!-- Coupons -->
+    <section class="pane" id="pane-coupons" role="tabpanel" hidden>
+      <form class="cform" id="cForm">
+        <h2 id="cTitle">New coupon</h2>
+        <div class="cform__grid">
+          <label>Code <small>letters and numbers, e.g. EID10</small><input name="code" required maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9\-]{2,23}" autocomplete="off" style="text-transform:uppercase"></label>
+          <label>Discount<span class="cform__val"><input name="value" type="number" min="0.01" step="0.01" required inputmode="decimal"><select name="type"><option value="percent">% off</option><option value="amount">€ off</option></select></span></label>
+          <label>Minimum order (€) <small>empty = none</small><input name="min" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Valid until <small>empty = no end date</small><input name="expires" type="date"></label>
+          <label>Max uses <small>empty = unlimited</small><input name="limit" type="number" min="1" step="1" inputmode="numeric"></label>
+          <label>Note <small>only you see this</small><input name="note" maxlength="120" placeholder="e.g. Instagram giveaway"></label>
+        </div>
+        <label class="ed__check"><input type="checkbox" name="active" checked> Active (customers can use it)</label>
+        <div class="ed__btns">
+          <button class="btn btn--gold" type="submit" id="cSave">Save coupon</button>
+          <button class="btn btn--line" type="button" id="cCancel" hidden>Cancel</button>
+        </div>
+        <p class="msg" id="cMsg" role="status"></p>
+      </form>
+      <div class="tablewrap"><table class="table" id="cTable">
+        <thead><tr><th>Code</th><th>Discount</th><th>Min. order</th><th>Valid until</th><th class="num">Used</th><th>Status</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="hint">Customers type the code in the basket. The discount comes off the books (not the delivery) and works for card and cash-on-delivery orders. Changes work straight away.</p>
+    </section>
+
   <!-- Product editor -->
   <dialog class="ed" id="ed" aria-labelledby="edTitle">
     <form method="dialog" class="ed__x"><button aria-label="Close">&times;</button></form>
@@ -110,6 +137,6 @@
     </form>
   </dialog>
 
-  <script src="/admin/admin.js?v=8"></script>
+  <script src="/admin/admin.js?v=9"></script>
 </body>
 </html>
